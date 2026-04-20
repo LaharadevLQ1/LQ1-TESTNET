@@ -1,74 +1,119 @@
+<div align="center">
+
 # LQ-1 Lahara Quantum-1 Protocol
 
-Post-quantum Layer 1 blockchain built on **HotStuff-2 BFT consensus** with **real Falcon-1024 lattice-based signatures** (FIPS 206). All cryptographic operations — keygen, signing, verification — use the `pqcrypto-falcon 0.2.1` library with no mocks or stubs.
+**Post-quantum Layer 1 blockchain — quantum-resistant from block zero.**
 
-## Architecture
+[![Post-Quantum](https://img.shields.io/badge/Post--Quantum-NIST%20FIPS%20206-blueviolet?style=for-the-badge)](https://csrc.nist.gov/pubs/fips/206/ipd)
+[![Falcon-1024](https://img.shields.io/badge/Signatures-Falcon--1024-blue?style=for-the-badge)]()
+[![HotStuff-2 BFT](https://img.shields.io/badge/Consensus-HotStuff--2%20BFT-orange?style=for-the-badge)]()
+[![AWS Tested](https://img.shields.io/badge/AWS-4%20Region%20Testnet-FF9900?style=for-the-badge&logo=amazonaws)]()
+[![Rust](https://img.shields.io/badge/Built%20with-Rust-000000?style=for-the-badge&logo=rust)]()
+[![Safety](https://img.shields.io/badge/Safety%20Violations-0-brightgreen?style=for-the-badge)]()
 
-- **Consensus:** HotStuff-2 BFT with deterministic BLAKE3-based leader election
-- **Signatures:** Falcon-1024 (1,793-byte public key, ~1,280-byte signatures, zeroized secret material)
-- **Key Exchange:** ML-KEM-1024 (Kyber) post-quantum KEM
-- **Transport:** ChaCha20-Poly1305 AEAD over authenticated TCP channels
-- **Execution:** ORCA DAG-based parallel transaction scheduler with O(n) conflict detection
-- **State:** Poseidon2 sparse Merkle trie over BN254 with sled persistence
+---
 
-## Testnet Results
+### 🔬 Verified Testnet Performance
 
-### Phase 6 — 64-Node Distributed Testnet (AWS)
+<table>
+<tr>
+<td align="center"><h3>420ms</h3><sub>Median Finality<br/>64-Node Testnet</sub></td>
+<td align="center"><h3>121,031</h3><sub>TPS Localhost<br/>End-to-End</sub></td>
+<td align="center"><h3>50,983</h3><sub>TPS Distributed<br/>Multi-Region AWS</sub></td>
+<td align="center"><h3>0</h3><sub>Safety Violations<br/>All Scenarios</sub></td>
+</tr>
+</table>
 
-4x AWS c6i.xlarge across us-east-1, us-west-2, eu-west-1, ap-south-1.
+---
+
+</div>
+
+## 🏗️ Architecture
+
+| Layer | Implementation |
+|---|---|
+| **Digital Signatures** | Falcon-1024 (FIPS 206) — 1,793-byte public keys, ~1,280-byte signatures |
+| **Consensus** | HotStuff-2 BFT — deterministic BLAKE3 leader election, 3-phase commit |
+| **Execution** | ORCA — DAG-based parallel transaction scheduler, O(n) conflict detection |
+| **Key Exchange** | ML-KEM-1024 (FIPS 203) — post-quantum authenticated key encapsulation |
+| **Transport** | ChaCha20-Poly1305 AEAD over Falcon-authenticated TCP channels |
+| **State** | Poseidon2 sparse Merkle trie over BN254 with sled persistence |
+
+All cryptographic operations use `pqcrypto-falcon 0.2.1` — real lattice-based keygen, signing, and verification. No mocks, no stubs.
+
+---
+
+## 🌐 Phase 6 — 64-Node Distributed Testnet
+
+> **☁️ Verified on AWS**
+>
+> 4x c6i.xlarge instances across **us-east-1**, **us-west-2**, **eu-west-1**, **ap-south-1**.
+> Real Falcon-1024 key generation, signing, and verification on every consensus round.
 
 | Metric | Value |
 |---|---|
+| Validators | **64** |
 | Median finality | **420ms** |
+| Byzantine fault tolerance | **f ≤ 21** (quorum = 43) |
 | Safety violations | **0** |
-| BFT profile | n=64, f_max=21, quorum=43 |
+| Fault scenarios passed | **7 / 7** |
 
-### Phase 6b — 128-Node Distributed Testnet (AWS)
+---
 
-4x AWS c6i.xlarge, 32 validators per machine.
+## ⚡ Phase 7 — Throughput
 
-| Metric | Value |
+End-to-end measurement: transaction ingestion → ORCA scheduling → execution → Falcon-1024 block signing → Poseidon2 state root commitment.
+
+| Configuration | Transactions Per Second |
 |---|---|
-| Median finality | **531ms** |
-| Safety violations | **0** |
-| BFT profile | n=128, f_max=42, quorum=85 |
-| Rounds observed | 38,400 |
+| Localhost (single machine) | **121,031 TPS** |
+| Distributed (multi-region AWS) | **50,983 TPS** |
 
-Zero safety violations across all fault injection scenarios: latency injection, malicious nodes, packet loss, network partition, and node shutdown.
+---
 
-### Phase 7 — Throughput
+## 🛡️ Fault Tolerance Validation
 
-| Configuration | TPS |
-|---|---|
-| Localhost (single machine) | **121,031** |
-| Distributed (multi-region AWS) | **50,983** |
+64 validators, real Falcon-1024 keypairs, HotStuff-2 BFT consensus.
+**BFT profile:** n=64, f_max=21, quorum=43.
 
-### Fault Tolerance Validation (64-Node, 7 Scenarios)
+| Scenario | Description | Rounds | Safety | Result |
+|:---:|---|:---:|:---:|:---:|
+| **S1** | Kill 1 node (f=1 < f_max) | 12/15 | 0 violations | ✅ **PASS** |
+| **S2** | Kill 21 nodes (at BFT limit) | 10/15 | 0 violations | ✅ **PASS** |
+| **S3** | Kill 25 nodes (exceeds f_max) | 0/15 — correct stall | 0 violations | ✅ **PASS** |
+| **S4** | Kill proposer (view change) | 10/15 | 0 violations | ✅ **PASS** |
+| **S5** | 500ms latency on 20 nodes | 15/15 | 0 violations | ✅ **PASS** |
+| **S6** | 30% packet loss on 20 nodes | 15/15 | 0 violations | ✅ **PASS** |
+| **S7** | Malicious Falcon-1024 signatures | 12/15 | 0 violations | ✅ **PASS** |
 
-| Scenario | Rounds | Safety Violations | Status |
-|---|---|---|---|
-| S1: Kill 1 node | 12/15 | 0 | PASS |
-| S2: Kill 21 nodes (BFT limit) | 10/15 | 0 | PASS |
-| S3: Kill 25 nodes (exceeds f) | 0/15 (correct stall) | 0 | PASS |
-| S4: Kill proposer (view change) | 10/15 | 0 | PASS |
-| S5: 500ms latency on 20 nodes | 15/15 | 0 | PASS |
-| S6: 30% packet loss on 20 nodes | 15/15 | 0 | PASS |
-| S7: Malicious Falcon signatures | 12/15 | 0 | PASS |
+> **S3** confirms provable BFT safety: killing 25/64 nodes exceeds the fault bound (f_max=21), producing a clean stall with zero commits and zero conflicting state — exactly as specified.
 
-Full details: **[BENCHMARK_REPORT.md](BENCHMARK_REPORT.md)**
+---
 
-## Requirements
+## 📊 Full Benchmark Report
+
+Detailed per-scenario statistics, finality distributions, and methodology:
+
+**➡️ [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md)**
+
+---
+
+## 🔧 Requirements
 
 - Rust 1.75 or later
 - Windows, Linux, or macOS
-
-## Build and Run
 
 ```bash
 cargo build --release
 cargo run --release
 ```
 
-## License
+---
 
-Lahara Protocol Foundation
+<div align="center">
+
+**Lahara Protocol Foundation** · [lq1.org](https://lq1.org) · pavi@lq1.org
+
+`Rust` · `Falcon-1024` · `ML-KEM-1024` · `HotStuff-2` · `ORCA` · `Poseidon2` · `BLAKE3` · `ChaCha20-Poly1305`
+
+</div>
